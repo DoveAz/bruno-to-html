@@ -4,7 +4,8 @@ const crypto = require('crypto');
 const yaml = require('js-yaml');
 
 const HTTP_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options']);
-const CDN_BASE_URL = 'https://cdn.opencollection.com';
+const ASSETS_DIR = path.join(__dirname, '..', 'assets');
+const ASSET_FILES = ['docs.css', 'docs.js'];
 
 const escapeHtml = (value) => String(value ?? '')
   .replace(/&/g, '&amp;')
@@ -943,7 +944,6 @@ const buildHtml = (collection, options = {}) => {
   const escapedData = JSON.stringify(openCollection)
     .replace(/</g, '\\u003c')
     .replace(/<\//g, '<\\/');
-  const cdnBaseUrl = options.cdnBaseUrl || CDN_BASE_URL;
   const theme = options.theme || 'light';
 
   return `<!DOCTYPE html>
@@ -956,8 +956,8 @@ const buildHtml = (collection, options = {}) => {
     body { margin: 0; padding: 0; }
     #opencollection-container { width: 100vw; height: 100vh; }
   </style>
-  <link rel="stylesheet" href="${cdnBaseUrl}/docs.css">
-  <script src="${cdnBaseUrl}/docs.js"></script>
+  <link rel="stylesheet" href="./docs.css">
+  <script src="./docs.js"></script>
 </head>
 <body>
   <div id="opencollection-container"></div>
@@ -973,6 +973,19 @@ const buildHtml = (collection, options = {}) => {
 </html>`;
 };
 
+const copyDocAssets = (outputDir) => {
+  for (const fileName of ASSET_FILES) {
+    const sourcePath = path.join(ASSETS_DIR, fileName);
+    const targetPath = path.join(outputDir, fileName);
+
+    if (!fs.existsSync(sourcePath)) {
+      throw new Error(`Missing documentation asset: ${sourcePath}`);
+    }
+
+    fs.copyFileSync(sourcePath, targetPath);
+  }
+};
+
 const generateDocumentation = (inputPath, outputDir, options = {}) => {
   const collection = readCollection(inputPath);
   const html = buildHtml(collection, options);
@@ -981,6 +994,7 @@ const generateDocumentation = (inputPath, outputDir, options = {}) => {
 
   fs.mkdirSync(absoluteOutputDir, { recursive: true });
   fs.writeFileSync(outputFilePath, html, 'utf8');
+  copyDocAssets(absoluteOutputDir);
 
   return {
     outputFilePath,
@@ -990,7 +1004,7 @@ const generateDocumentation = (inputPath, outputDir, options = {}) => {
 };
 
 module.exports = {
-  CDN_BASE_URL,
+  ASSETS_DIR,
   buildHtml,
   buildOpenCollection,
   countOpenCollectionRequests,

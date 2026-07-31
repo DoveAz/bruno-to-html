@@ -1,6 +1,6 @@
 {
   "name": "bruno-to-html",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "Generate static HTML documentation from a Bruno collection directory",
   "keywords": [
     "bruno",
@@ -19,6 +19,7 @@
     "bruno-to-html": "bin/bruno-to-html.js"
   },
   "files": [
+    "assets",
     "bin",
     "src",
     "README.md",

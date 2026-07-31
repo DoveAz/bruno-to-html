@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { buildHtml, buildOpenCollection, countOpenCollectionRequests, parseBlocks, parseBruFile, readCollection, slugify } = require('../src');
+const { buildHtml, buildOpenCollection, countOpenCollectionRequests, generateDocumentation, parseBlocks, parseBruFile, readCollection, slugify } = require('../src');
 
 test('parseBlocks can parse nested json body blocks', () => {
   const blocks = parseBlocks(`
@@ -96,16 +96,37 @@ test('buildOpenCollection creates CDN-consumable structure', () => {
   assert.match(openCollection.items[0].id, /^oc-[a-f0-9]{16}$/);
 });
 
-test('buildHtml includes CDN assets and OpenCollection bootstrap', () => {
+test('buildHtml includes local assets and OpenCollection bootstrap', () => {
   const html = buildHtml({
     name: 'Demo',
     parsed: null,
     items: []
   });
 
-  assert.match(html, /cdn\.opencollection\.com\/docs\.css/);
-  assert.match(html, /cdn\.opencollection\.com\/docs\.js/);
+  assert.match(html, /href="\.\/docs\.css"/);
+  assert.match(html, /src="\.\/docs\.js"/);
   assert.match(html, /new window\.OpenCollection/);
+});
+
+test('generateDocumentation writes index.html and local docs assets', () => {
+  const inputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bruno-to-html-input-'));
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bruno-to-html-output-'));
+
+  fs.writeFileSync(path.join(inputDir, 'opencollection.yml'), `
+opencollection: 1.0.0
+info:
+  name: Demo Assets
+items: []
+`, 'utf8');
+
+  const result = generateDocumentation(inputDir, outputDir);
+  const html = fs.readFileSync(result.outputFilePath, 'utf8');
+
+  assert.equal(fs.existsSync(path.join(outputDir, 'index.html')), true);
+  assert.equal(fs.existsSync(path.join(outputDir, 'docs.css')), true);
+  assert.equal(fs.existsSync(path.join(outputDir, 'docs.js')), true);
+  assert.match(html, /href="\.\/docs\.css"/);
+  assert.match(html, /src="\.\/docs\.js"/);
 });
 
 test('slugify converts names into ascii ids', () => {
